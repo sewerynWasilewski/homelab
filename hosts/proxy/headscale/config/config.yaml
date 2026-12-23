@@ -55,6 +55,8 @@ dns:
   extra_records:
     - { name: "swasilewski.pl", type: "A", value: "10.10.10.2" }
     - { name: "www.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    # Kubernetes API (kubeconfig server), straight to the control plane.
+    - { name: "homelab.k8s.swasilewski.pl", type: "A", value: "10.10.10.81" }
     - { name: "ai.swasilewski.pl", type: "A", value: "10.10.10.2" }
     - { name: "alerta.swasilewski.pl", type: "A", value: "10.10.10.2" }
     - { name: "alertmanager.swasilewski.pl", type: "A", value: "10.10.10.2" }
