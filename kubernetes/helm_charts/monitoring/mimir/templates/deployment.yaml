@@ -45,9 +45,6 @@ spec:
               mountPath: /etc/mimir/rules/{{ .Values.tenant }}
             - name: data
               mountPath: /data
-          # After a long outage Mimir replays the WAL and rejoins its rings before
-          # /ready turns green, which can take minutes. The startup probe gives it
-          # up to 15 min; liveness only takes over once it has started.
           startupProbe:
             httpGet:
               path: /ready
