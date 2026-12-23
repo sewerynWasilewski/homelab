@@ -1,0 +1,80 @@
+server_url: https://headscale.swasilewski.pl
+listen_addr: 0.0.0.0:8080
+metrics_listen_addr: 0.0.0.0:9090
+grpc_listen_addr: 127.0.0.1:50443
+grpc_allow_insecure: false
+
+noise:
+  private_key_path: /var/lib/headscale/noise_private.key
+
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+
+# Tailscale's public DERP relays.
+derp:
+  server:
+    enabled: false
+  urls:
+    - https://controlplane.tailscale.com/derpmap/default
+  paths: []
+  auto_update_enabled: true
+  update_frequency: 3h
+
+disable_check_updates: true
+
+node:
+  expiry: 0
+
+database:
+  type: sqlite
+  sqlite:
+    path: /var/lib/headscale/db.sqlite
+    write_ahead_log: true
+
+log:
+  level: info
+  format: text
+
+policy:
+  mode: file
+  path: ""
+
+dns:
+  magic_dns: true
+  base_domain: ts.swasilewski.pl
+  override_local_dns: true
+  nameservers:
+    global:
+      - 1.1.1.1
+      - 1.0.0.1
+  search_domains: []
+  # Split horizon: on the tailnet the homelab domains resolve to Traefik on
+  # the LAN (reached through the subnet router), not to the public IP.
+  extra_records:
+    - { name: "swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "www.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "ai.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "alerta.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "alertmanager.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "argocd.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "goalert.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "grafana.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "mimir.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "minio.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "photos.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "proxmox.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "registry.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "registry-ui.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "s3.swasilewski.pl", type: "A", value: "10.10.10.2" }
+    - { name: "scs-c03.swasilewski.pl", type: "A", value: "10.10.10.2" }
+
+unix_socket: /var/run/headscale/headscale.sock
+unix_socket_permission: "0770"
+
+logtail:
+  enabled: false
+
+taildrop:
+  enabled: true

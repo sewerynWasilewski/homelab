@@ -48,7 +48,7 @@ prometheus.exporter.blackbox "homelab" {
   target {
     name    = "proxmox.swasilewski.pl"
     address = "https://proxmox.swasilewski.pl"
-    module  = "http_2xx_insecure"
+    module  = "http_2xx"
     labels  = { client = "homelab", sla_tier = "standard" }
   }
   target {
@@ -84,6 +84,12 @@ prometheus.exporter.blackbox "homelab" {
   target {
     name    = "ai.swasilewski.pl"
     address = "https://ai.swasilewski.pl/health"
+    module  = "http_2xx"
+    labels  = { client = "homelab", sla_tier = "standard" }
+  }
+  target {
+    name    = "headscale.swasilewski.pl"
+    address = "https://headscale.swasilewski.pl/health"
     module  = "http_2xx"
     labels  = { client = "homelab", sla_tier = "standard" }
   }

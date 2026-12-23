@@ -1,0 +1,29 @@
+http:
+  routers:
+    headscale-http:
+      rule: "Host(`headscale.swasilewski.pl`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: headscale
+
+    headscale-https:
+      rule: "Host(`headscale.swasilewski.pl`)"
+      entryPoints:
+        - websecure
+      service: headscale
+      tls:
+        certResolver: le
+
+  middlewares:
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+
+  services:
+    headscale:
+      loadBalancer:
+        servers:
+          - url: "http://headscale:8080"

@@ -103,6 +103,16 @@ locals {
       settings = {}
       comment = "terraform managed - argocd web panel"
     },
+    "headscale_a" = {
+      content  = "46.62.184.91"
+      name     = "headscale"
+      proxied  = false
+      tags     = []
+      ttl      = 1
+      type     = "A"
+      settings = {}
+      comment = "terraform managed - headscale (Cloudflare proxy breaks the Tailscale control protocol)"
+    },
     "ai_a" = {
       content  = "46.62.184.91"
       name     = "ai"

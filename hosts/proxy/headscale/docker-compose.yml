@@ -1,0 +1,21 @@
+services:
+  headscale:
+    image: headscale/headscale:v0.29.8
+    container_name: headscale
+    restart: unless-stopped
+    command: serve
+    volumes:
+      - ./config:/etc/headscale:ro
+      # sqlite db + noise key - NOT in git
+      - ./data:/var/lib/headscale
+      - ./run:/var/run/headscale
+    ports:
+      # Loopback only - scraped by Alloy on this VM.
+      - "127.0.0.1:9090:9090"
+    networks:
+      - traefik
+
+networks:
+  traefik:
+    external: true
+    name: traefik_default
