@@ -1,0 +1,18 @@
+// Headscale (control server, docker, metrics on loopback) and the tailscaled
+// client on this VM (subnet router + exit node). tailscaled serves its client
+// metrics on the Tailscale service IP, reachable only from this machine.
+prometheus.scrape "headscale" {
+  targets = [
+    {"__address__" = "127.0.0.1:9090"},
+  ]
+  job_name   = "headscale"
+  forward_to = [prometheus.relabel.labels.receiver]
+}
+
+prometheus.scrape "tailscaled" {
+  targets = [
+    {"__address__" = "100.100.100.100:80"},
+  ]
+  job_name   = "tailscaled"
+  forward_to = [prometheus.relabel.labels.receiver]
+}

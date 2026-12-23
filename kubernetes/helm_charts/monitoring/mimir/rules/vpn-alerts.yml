@@ -1,0 +1,33 @@
+groups:
+  - name: vpn
+    rules:
+      - alert: TailscaleRouteNotApproved
+        expr: tailscaled_approved_routes{job="tailscaled"} < tailscaled_advertised_routes{job="tailscaled"}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Subnet router on {{ $labels.host }} has unapproved routes"
+          description: "Approve them: docker exec headscale headscale nodes list-routes / nodes approve-routes."
+
+      - alert: TailscaleHealthWarning
+        expr: sum by (host) (tailscaled_health_messages{job="tailscaled"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "tailscaled on {{ $labels.host }} reports {{ $value }} health warning(s)"
+          description: "Run 'tailscale status' on the subnet router to see them."
+
+      - alert: TailscaleTrafficViaDERP
+        expr: |
+          sum by (host) (rate(tailscaled_outbound_bytes_total{job="tailscaled", path="derp"}[30m])) > 10 * 1024
+          and
+          sum by (host) (rate(tailscaled_outbound_bytes_total{job="tailscaled", path="derp"}[30m]))
+            / sum by (host) (rate(tailscaled_outbound_bytes_total{job="tailscaled"}[30m])) > 0.5
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Most VPN traffic on {{ $labels.host }} goes through DERP relays"
+          description: "Direct connections stopped working. Check the UDP 41641 DNAT on Proxmox."
