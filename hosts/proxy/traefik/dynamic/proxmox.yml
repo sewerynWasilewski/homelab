@@ -13,7 +13,8 @@ http:
       entryPoints:
         - websecure
       service: proxmox-service
-      tls: {}
+      tls:
+        certResolver: le
 
   middlewares:
     redirect-to-https:
