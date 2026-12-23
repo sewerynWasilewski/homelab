@@ -21,6 +21,7 @@ clusterLabel: homelab
 
 # Cluster-wide target, scraped by exactly one Alloy pod thanks to clustering.
 kubeStateMetricsAddress: kube-state-metrics-kube-state-metrics.monitoring.svc.cluster.local:8080
+mimirAddress: mimir-mimir.monitoring.svc.cluster.local:8080
 
 resources:
   requests:

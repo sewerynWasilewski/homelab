@@ -1,0 +1,36 @@
+groups:
+  - name: mimir
+    rules:
+      - alert: MimirCompactionFailing
+        expr: increase(cortex_ingester_tsdb_compactions_failed_total[1h]) > 0 or increase(cortex_ingester_tsdb_head_truncations_failed_total[1h]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mimir TSDB head compaction is failing"
+          description: "New data stays only in the WAL until compaction works again. Check the Mimir logs for 'failed to compact TSDB'."
+
+      - alert: MimirHeadNotCompacted
+        expr: cortex_ingester_tsdb_head_max_timestamp_seconds - cortex_ingester_tsdb_head_min_timestamp_seconds > 6 * 3600
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mimir head covers {{ $value | humanizeDuration }}"
+          description: "The head is normally cut into a block every 2h. A head this old means compaction is stuck and the WAL keeps growing."
+
+      - alert: MimirWALCorruption
+        expr: increase(cortex_ingester_tsdb_wal_corruptions_total[1h]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "Mimir detected a WAL corruption"
+          description: "Check the Mimir logs and the data volume."
+
+      - alert: MimirMemoryNearLimit
+        expr: process_resident_memory_bytes{job="mimir"} > 1.6 * 1024 * 1024 * 1024
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mimir uses {{ $value | humanize1024 }}B of its 2Gi limit"
+          description: "A restart may get OOM-killed while replaying the WAL."

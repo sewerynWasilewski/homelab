@@ -63,6 +63,30 @@ prometheus.scrape "kube_state_metrics" {
   forward_to = [prometheus.relabel.cluster.receiver]
 }
 
+prometheus.scrape "mimir" {
+  targets = [
+    {"__address__" = "{{ .Values.mimirAddress }}"},
+  ]
+  job_name        = "mimir"
+  scrape_interval = "60s"
+
+  clustering {
+    enabled = true
+  }
+
+  forward_to = [prometheus.relabel.mimir.receiver]
+}
+
+prometheus.relabel "mimir" {
+  forward_to = [prometheus.relabel.cluster.receiver]
+
+  rule {
+    source_labels = ["__name__"]
+    regex         = "cortex_ingester_tsdb_(compactions_failed_total|head_truncations_failed_total|wal_corruptions_total|head_min_timestamp_seconds|head_max_timestamp_seconds)|cortex_ingester_memory_series|process_resident_memory_bytes"
+    action        = "keep"
+  }
+}
+
 prometheus.relabel "cluster" {
   forward_to = [prometheus.remote_write.default.receiver]
 
