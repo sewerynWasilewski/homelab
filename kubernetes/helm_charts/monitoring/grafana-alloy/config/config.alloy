@@ -69,6 +69,24 @@ prometheus.scrape "kube_state_metrics" {
   forward_to = [prometheus.relabel.cluster.receiver]
 }
 
+// Trivy Operator: vulnerability / config-audit / secret / RBAC findings of
+// everything running in the cluster (see argocd/apps/trivy-operator.yaml).
+// The Service is headless, so this hits the pod's own metrics port.
+prometheus.scrape "trivy_operator" {
+  targets = [
+    {"__address__" = "{{ .Values.trivyOperatorAddress }}"},
+  ]
+  job_name        = "trivy-operator"
+  scrape_interval = "60s"
+  scrape_timeout  = "30s"
+
+  clustering {
+    enabled = true
+  }
+
+  forward_to = [prometheus.relabel.cluster.receiver]
+}
+
 prometheus.scrape "mimir" {
   targets = [
     {"__address__" = "{{ .Values.mimirAddress }}"},
