@@ -1,0 +1,36 @@
+groups:
+  - name: trivy
+    rules:
+      # One alert per namespace, not per CVE/image - otherwise a single base
+      # image bump would page dozens of times.
+      - alert: CriticalFixableVulnerabilities
+        expr: |
+          count by (namespace) (
+            group by (namespace, image_repository, image_tag, vuln_id, resource) (
+              trivy_vulnerability_id{severity="Critical", fixed_version!=""}
+            )
+          ) > 0
+        for: 7d
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} fixable Critical CVE(s) in images running in {{ $labels.namespace }} for over a week"
+          description: "Grafana -> Container security (Trivy) -> 'Images to update'. A newer image tag or base image fixes them."
+
+      - alert: SecretInContainerImage
+        expr: sum by (namespace, image_repository, image_tag) (trivy_image_exposedsecrets) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Exposed secret found in image {{ $labels.image_repository }}:{{ $labels.image_tag }} ({{ $labels.namespace }})"
+          description: "kubectl get exposedsecretreports -n {{ $labels.namespace }} -o yaml. Rotate the secret, then rebuild the image."
+
+      - alert: TrivyOperatorDown
+        expr: up{job="trivy-operator"} == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Trivy Operator metrics are not being scraped"
+          description: "Images are not being (re)scanned. kubectl -n trivy-system get pods; check for OOMKilled."
