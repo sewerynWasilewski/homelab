@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect software inventory for the node_exporter textfile collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/node-inventory
+Nice=10
+IOSchedulingClass=idle

@@ -15,6 +15,12 @@ prometheus.exporter.unix "host" {
   disk {
     device_exclude = "^(ram\\d+|loop\\d+|fd\\d+|(h|s|v|xv)d[a-z]\\d+|nvme\\d+n\\d+p\\d+|sr\\d+|dm-.*)$"
   }
+
+  // Software inventory (packages, pending upgrades, kernel, containers)
+  // written by node-inventory.timer - see hosts/common/inventory/.
+  textfile {
+    directory = "/var/lib/node_exporter/textfile"
+  }
 }
 
 prometheus.scrape "host" {

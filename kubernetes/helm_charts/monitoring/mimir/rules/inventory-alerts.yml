@@ -1,0 +1,38 @@
+groups:
+  - name: inventory
+    rules:
+      - alert: SecurityUpdatesPending
+        expr: inventory_packages_upgradable{kind="security"} > 0
+        for: 7d
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} has had {{ $value }} security update(s) pending for over a week"
+          description: "See the 'Software inventory' dashboard for the package list. Apply with apt upgrade (k8s nodes: drain first)."
+
+      - alert: RebootRequired
+        expr: inventory_reboot_required == 1
+        for: 7d
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} has needed a reboot for over a week"
+          description: "A newer kernel is installed or /var/run/reboot-required is set - patched libraries/kernel are not active until reboot."
+
+      - alert: InventoryStale
+        expr: time() - inventory_last_run_timestamp_seconds > 3 * 3600
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Software inventory on {{ $labels.host }} is stale"
+          description: "node-inventory.timer has not reported for over 3h. Check: systemctl status node-inventory.service"
+
+      - alert: AptListsStale
+        expr: inventory_apt_lists_age_seconds > 2 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "apt package lists on {{ $labels.host }} are {{ $value | humanizeDuration }} old"
+          description: "apt-get update is failing, so pending-update counts are not trustworthy. Run apt-get update on the host to see why."
