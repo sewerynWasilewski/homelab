@@ -22,6 +22,11 @@ OUT_DIR = os.environ.get("OUT_DIR", "/var/lib/node_exporter/textfile")
 OUT = os.path.join(OUT_DIR, "trivy.prom")
 SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT", "900"))
 SEVERITIES = ["Critical", "High", "Medium", "Low", "Unknown"]
+# Known false positives for the secret scanner: Debian's ssl-cert package
+# generates a self-signed "snakeoil" key at image build time (e.g. in the
+# official postgres image). It is public to anyone pulling the image - not
+# a leaked secret. Comma-separated, passed to --skip-files.
+SKIP_FILES = os.environ.get("SKIP_FILES", "/etc/ssl/private/ssl-cert-snakeoil.key")
 
 
 def esc(value, limit=None):
@@ -67,7 +72,10 @@ def scan(image):
            "-v", "/var/run/docker.sock:/var/run/docker.sock:ro",
            "-v", "trivy-cache:/root/.cache/",
            TRIVY_IMAGE, "image", "--quiet", "--format", "json",
-           "--scanners", "vuln,secret", "--image-src", "docker", image]
+           "--scanners", "vuln,secret", "--image-src", "docker"]
+    for f in filter(None, SKIP_FILES.split(",")):
+        cmd += ["--skip-files", f]
+    cmd.append(image)
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=SCAN_TIMEOUT)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip()[-500:])
