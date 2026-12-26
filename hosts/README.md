@@ -10,7 +10,7 @@ host by hand (`scp` + restart) - there is no automation for these yet.
 | [`proxy/`](proxy/) | 10.10.10.2 | Traefik (single entry point for all domains), Alloy + blackbox probes | docker compose, systemd |
 | [`services/`](services/) | 10.10.10.10 | MinIO, PostgreSQL, RabbitMQ, container registry, scs-c03-quiz, Alloy | docker compose, systemd |
 | [`wordpress/`](wordpress/) | 10.10.10.12 | WordPress (alkaliastudio.pl) + MariaDB | docker compose |
-| [`common/`](common/) | all hosts | Shared bits installed on every host, [software inventory](common/inventory/) and [Trivy for Docker](common/trivy-docker/) timers | systemd |
+| [`common/`](common/) | all hosts | Shared bits installed on every host, [software inventory](common/inventory/), [Trivy for Docker](common/trivy-docker/) and [Trivy for hosts](common/trivy-host/) timers | systemd |
 
 Kubernetes (`k8s-cp-01`, `k8s-worker-0[1-3]`, 10.10.10.81-84) is managed by
 Argo CD from `kubernetes/` - see `kubernetes/argocd/README.md`.

@@ -7,7 +7,7 @@ daily timer instead.
 `trivy-docker-scan` (Python, no dependencies) lists the images of running
 containers, scans each with Trivy - itself run as a container
 (`mirror.gcr.io/aquasec/trivy`, same version as the operator, DB cached in
-the `trivy-cache` volume) - and writes `/var/lib/node_exporter/textfile/trivy.prom`.
+`/var/cache/trivy`, shared with the host scanner in `../trivy-host/`) - and writes `/var/lib/node_exporter/textfile/trivy.prom`.
 
 The metrics use the **same names and labels as Trivy Operator**
 (`trivy_image_vulnerabilities`, `trivy_vulnerability_id`,

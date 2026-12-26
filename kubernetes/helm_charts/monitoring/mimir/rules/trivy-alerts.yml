@@ -52,3 +52,21 @@ groups:
         annotations:
           summary: "Trivy could not scan {{ $labels.image_repository }}:{{ $labels.image_tag }} on {{ $labels.host }}"
           description: "journalctl -u trivy-docker-scan shows the error."
+
+      - alert: TrivyHostScanFailed
+        expr: trivy_host_scan_success == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "trivy rootfs ({{ $labels.pkg_types }}) failed on {{ $labels.host }}"
+          description: "journalctl -u trivy-host-scan shows the error (OOM at MemoryMax=2G, DB download, disk space)."
+
+      - alert: TrivyHostScanStale
+        expr: time() - trivy_host_last_run_timestamp_seconds > 2 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host vulnerability scan on {{ $labels.host }} has not run for over 2 days"
+          description: "systemctl status trivy-host-scan.timer trivy-host-scan.service"

@@ -6,7 +6,7 @@ Metric names and labels match what Trivy Operator exports in Kubernetes
 (trivy_image_vulnerabilities, trivy_vulnerability_id,
 trivy_image_exposedsecrets), plus runtime="docker", so the same Grafana
 dashboard and alerts cover both. Trivy itself runs as a container - nothing
-to install on the host; its DB cache lives in the "trivy-cache" volume.
+to install on the host; its DB cache is /var/cache/trivy, shared with trivy-host-scan.
 
 Run daily by trivy-docker-scan.timer.
 """
@@ -21,6 +21,7 @@ TRIVY_IMAGE = os.environ.get("TRIVY_IMAGE", "mirror.gcr.io/aquasec/trivy:0.77.0"
 OUT_DIR = os.environ.get("OUT_DIR", "/var/lib/node_exporter/textfile")
 OUT = os.path.join(OUT_DIR, "trivy.prom")
 SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT", "900"))
+CACHE_DIR = os.environ.get("CACHE_DIR", "/var/cache/trivy")
 SEVERITIES = ["Critical", "High", "Medium", "Low", "Unknown"]
 # Known false positives for the secret scanner: Debian's ssl-cert package
 # generates a self-signed "snakeoil" key at image build time (e.g. in the
@@ -70,7 +71,8 @@ def running_images():
 def scan(image):
     cmd = ["docker", "run", "--rm",
            "-v", "/var/run/docker.sock:/var/run/docker.sock:ro",
-           "-v", "trivy-cache:/root/.cache/",
+           # Shared with trivy-host-scan (same Trivy version) - one 1.9 GB DB per host, not two.
+           "-v", f"{CACHE_DIR}:/root/.cache/trivy",
            TRIVY_IMAGE, "image", "--quiet", "--format", "json",
            "--scanners", "vuln,secret", "--image-src", "docker"]
     for f in filter(None, SKIP_FILES.split(",")):

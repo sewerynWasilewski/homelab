@@ -1,0 +1,14 @@
+[Unit]
+Description=Scan the host filesystem with trivy rootfs (textfile metrics)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/trivy-host-scan
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+# trivy needs ~1.2 GB for CRITICAL,HIGH on an Ubuntu host with an old
+# kernel still installed; never let it squeeze the workloads.
+MemoryMax=2G
