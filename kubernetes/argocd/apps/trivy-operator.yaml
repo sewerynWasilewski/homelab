@@ -23,6 +23,10 @@ spec:
           # One trivy server keeps the vulnerability DB cached instead of
           # every scan job downloading it again.
           builtInTrivyServer: true
+          # SBOM reports of big images (open-webui, ollama) exceed etcd's
+          # 3 MiB object limit and blow up the operator's memory; not needed
+          # for vulnerability tracking.
+          sbomGenerationEnabled: false
         trivy:
           mode: ClientServer
           storageClassName: local-path
@@ -50,8 +54,8 @@ spec:
               operator: Exists
               effect: NoSchedule
         resources:
-          requests: { cpu: 50m, memory: 128Mi }
-          limits:   { memory: 512Mi }
+          requests: { cpu: 50m, memory: 256Mi }
+          limits:   { memory: 1Gi }
   destination:
     server: https://kubernetes.default.svc
     namespace: trivy-system
