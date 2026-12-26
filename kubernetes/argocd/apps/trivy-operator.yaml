@@ -40,10 +40,14 @@ spec:
               value: ai
               effect: NoSchedule
         nodeCollector:
+          # Runs once per node (CIS node checks), incl. the control plane.
           tolerations:
             - key: swasilewski.pl/nodepool
               operator: Equal
               value: ai
+              effect: NoSchedule
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
               effect: NoSchedule
         resources:
           requests: { cpu: 50m, memory: 128Mi }
