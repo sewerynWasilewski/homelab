@@ -1,0 +1,41 @@
+http:
+  routers:
+    # Central Trivy server for host / Docker scans in client mode. Model for
+    # a multi-client setup: one basicAuth user per client ("tenant") in
+    # /auth/trivy.htpasswd (NOT in git), so one client can be cut off
+    # without touching the others. The DNS record is NOT Cloudflare-proxied:
+    # clients' package lists are a map of their vulnerabilities and should
+    # not pass through a third party.
+    trivy-https:
+      rule: "Host(`trivy.swasilewski.pl`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - trivy-ratelimit
+        - trivy-auth
+      service: trivy
+      tls:
+        certResolver: le
+
+  middlewares:
+    trivy-auth:
+      basicAuth:
+        usersFile: /auth/trivy.htpasswd
+        realm: trivy
+        # Client name for the Trivy server's access log; credentials are
+        # stripped before the request goes upstream.
+        headerField: X-Trivy-Client
+        removeHeader: true
+    # Daily scans with a random delay - a burst means a misbehaving client.
+    trivy-ratelimit:
+      rateLimit:
+        average: 5
+        burst: 20
+
+  services:
+    trivy:
+      loadBalancer:
+        servers:
+          - url: "http://10.10.10.82:30954"
+          - url: "http://10.10.10.83:30954"
+          - url: "http://10.10.10.84:30954"

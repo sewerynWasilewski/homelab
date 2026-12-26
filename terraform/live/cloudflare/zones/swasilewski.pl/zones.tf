@@ -103,6 +103,16 @@ locals {
       settings = {}
       comment = "terraform managed - argocd web panel"
     },
+    "trivy_a" = {
+      content  = "46.62.184.91"
+      name     = "trivy"
+      proxied  = false
+      tags     = []
+      ttl      = 1
+      type     = "A"
+      settings = {}
+      comment = "terraform managed - central trivy server (not proxied: package lists stay off Cloudflare)"
+    },
     "headscale_a" = {
       content  = "46.62.184.91"
       name     = "headscale"

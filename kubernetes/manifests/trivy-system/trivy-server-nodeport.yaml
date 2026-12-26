@@ -1,0 +1,20 @@
+# Exposes the operator's built-in trivy server to the hosts (trivy rootfs /
+# docker scans in client mode), so they don't each keep a 1.9 GB DB.
+# Reachable only on the 10.10.10.0/24 LAN; the public entry point is
+# Traefik on the proxy (trivy.swasilewski.pl, per-client basicAuth) -
+# see hosts/proxy/traefik/dynamic/trivy.yml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: trivy-server-nodeport
+  namespace: trivy-system
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/instance: trivy-server
+    app.kubernetes.io/name: trivy-server
+  ports:
+    - name: trivy-http
+      port: 4954
+      targetPort: 4954
+      nodePort: 30954

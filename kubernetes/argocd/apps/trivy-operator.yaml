@@ -5,57 +5,68 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: https://aquasecurity.github.io/helm-charts/
-    chart: trivy-operator
-    targetRevision: 0.39.0
-    helm:
-      valuesObject:
-        operator:
-          # Small cluster: don't run 10 scan jobs at once.
-          scanJobsConcurrentLimit: 2
-          # Re-scan every image daily so new CVEs show up for unchanged images.
-          scannerReportTTL: 24h
-          # Per-CVE metric (trivy_vulnerability_id) - needed for the
-          # "which CVE, which image, is there a fix" tables in Grafana.
-          # Fine at homelab scale (~20 images); watch cardinality elsewhere.
-          metricsVulnIdEnabled: true
-          # One trivy server keeps the vulnerability DB cached instead of
-          # every scan job downloading it again.
-          builtInTrivyServer: true
-          # SBOM reports of big images (open-webui, ollama) exceed etcd's
-          # 3 MiB object limit and blow up the operator's memory; not needed
-          # for vulnerability tracking.
-          sbomGenerationEnabled: false
-        trivy:
-          mode: ClientServer
-          storageClassName: local-path
-          storageSize: 5Gi
-          # Keep unfixed CVEs too - the dashboard splits fixable vs not.
-          ignoreUnfixed: false
+  sources:
+    - repoURL: https://aquasecurity.github.io/helm-charts/
+      chart: trivy-operator
+      targetRevision: 0.39.0
+      helm:
+        valuesObject:
+          operator:
+            # Small cluster: don't run 10 scan jobs at once.
+            scanJobsConcurrentLimit: 2
+            # Re-scan every image daily so new CVEs show up for unchanged images.
+            scannerReportTTL: 24h
+            # Per-CVE metric (trivy_vulnerability_id) - needed for the
+            # "which CVE, which image, is there a fix" tables in Grafana.
+            # Fine at homelab scale (~20 images); watch cardinality elsewhere.
+            metricsVulnIdEnabled: true
+            # One trivy server keeps the vulnerability DB cached instead of
+            # every scan job downloading it again. The hosts use it too
+            # (trivy rootfs in client mode) via the NodePort below.
+            builtInTrivyServer: true
+            # SBOM reports of big images (open-webui, ollama) exceed etcd's
+            # 3 MiB object limit and blow up the operator's memory; not needed
+            # for vulnerability tracking.
+            sbomGenerationEnabled: false
+          trivy:
+            mode: ClientServer
+            storageClassName: local-path
+            storageSize: 5Gi
+            # Keep unfixed CVEs too - the dashboard splits fixable vs not.
+            ignoreUnfixed: false
+            resources:
+              requests: { cpu: 100m, memory: 128Mi }
+              limits:   { memory: 1Gi }
+            server:
+              # Host scans are matched here as well; an Ubuntu host with
+              # its thousands of kernel CVEs needs ~1.2 GB.
+              resources:
+                requests: { cpu: 200m, memory: 512Mi }
+                limits:   { cpu: "1", memory: 2Gi }
+          trivyOperator:
+            # Scan jobs and node-collector must also run on the tainted AI node.
+            scanJobTolerations:
+              - key: swasilewski.pl/nodepool
+                operator: Equal
+                value: ai
+                effect: NoSchedule
+          nodeCollector:
+            # Runs once per node (CIS node checks), incl. the control plane.
+            tolerations:
+              - key: swasilewski.pl/nodepool
+                operator: Equal
+                value: ai
+                effect: NoSchedule
+              - key: node-role.kubernetes.io/control-plane
+                operator: Exists
+                effect: NoSchedule
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
+            requests: { cpu: 50m, memory: 256Mi }
             limits:   { memory: 1Gi }
-        trivyOperator:
-          # Scan jobs and node-collector must also run on the tainted AI node.
-          scanJobTolerations:
-            - key: swasilewski.pl/nodepool
-              operator: Equal
-              value: ai
-              effect: NoSchedule
-        nodeCollector:
-          # Runs once per node (CIS node checks), incl. the control plane.
-          tolerations:
-            - key: swasilewski.pl/nodepool
-              operator: Equal
-              value: ai
-              effect: NoSchedule
-            - key: node-role.kubernetes.io/control-plane
-              operator: Exists
-              effect: NoSchedule
-        resources:
-          requests: { cpu: 50m, memory: 256Mi }
-          limits:   { memory: 1Gi }
+    # NodePort for the hosts' Trivy clients - see the manifest's header.
+    - repoURL: https://github.com/sewerynWasilewski/homelab.git
+      targetRevision: main
+      path: kubernetes/manifests/trivy-system
   destination:
     server: https://kubernetes.default.svc
     namespace: trivy-system
