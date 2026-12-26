@@ -22,6 +22,9 @@ OUT_DIR = os.environ.get("OUT_DIR", "/var/lib/node_exporter/textfile")
 OUT = os.path.join(OUT_DIR, "trivy.prom")
 SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT", "900"))
 CACHE_DIR = os.environ.get("CACHE_DIR", "/var/cache/trivy")
+# Client mode (see trivy-host-scan): central server does the DB matching.
+SERVER = os.environ.get("TRIVY_SERVER", "")
+AUTH_HEADER = os.environ.get("TRIVY_AUTH_HEADER", "")
 SEVERITIES = ["Critical", "High", "Medium", "Low", "Unknown"]
 # Known false positives for the secret scanner: Debian's ssl-cert package
 # generates a self-signed "snakeoil" key at image build time (e.g. in the
@@ -77,6 +80,10 @@ def scan(image):
            "--scanners", "vuln,secret", "--image-src", "docker"]
     for f in filter(None, SKIP_FILES.split(",")):
         cmd += ["--skip-files", f]
+    if SERVER:
+        cmd += ["--server", SERVER]
+        if AUTH_HEADER:
+            cmd += ["--custom-headers", AUTH_HEADER]
     cmd.append(image)
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=SCAN_TIMEOUT)
     if r.returncode != 0:

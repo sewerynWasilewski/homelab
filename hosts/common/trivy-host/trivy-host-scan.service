@@ -5,6 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# TRIVY_SERVER / TRIVY_AUTH_HEADER - central server (client mode); optional.
+EnvironmentFile=-/etc/trivy-client.env
 ExecStart=/usr/local/bin/trivy-host-scan
 Nice=10
 IOSchedulingClass=idle

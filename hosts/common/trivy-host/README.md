@@ -7,7 +7,38 @@ language packages found on disk (Go binaries, Python, Node...).
 `trivy-host-scan` runs daily (systemd timer) with a pinned Trivy binary
 (`install-trivy.sh`, sha256-verified, same version as the operator) and
 writes `/var/lib/node_exporter/textfile/trivy-host.prom`, read by Alloy.
-The DB cache `/var/cache/trivy` (~1.9 GB) is shared with the Docker scanner.
+
+## Client mode (central server) - the default here
+
+The vulnerability DB is ~1.9 GB on disk. Instead of one copy per host, the
+hosts run Trivy in **client mode**: they only collect the package list,
+and the central server - the Trivy Operator's built-in `trivy-server` in
+k8s - matches it against its single DB copy and returns the result.
+
+```
+host: trivy rootfs --server https://trivy.swasilewski.pl --custom-headers "Authorization:Basic ..."
+  -> Traefik on the proxy (per-client basicAuth, rate limit; DNS not Cloudflare-proxied)
+  -> NodePort 30954 on the k8s workers -> trivy-server (DB on its PVC, 2Gi memory)
+```
+
+- Server URL and auth header come from `/etc/trivy-client.env` (mode 600,
+  not in git), loaded by the systemd units:
+  ```
+  TRIVY_SERVER=https://trivy.swasilewski.pl
+  TRIVY_AUTH_HEADER=Authorization:Basic <base64 of homelab:$TRIVY_CLIENT_HOMELAB_PASSWORD>
+  ```
+  **No space after `Authorization:`** - Trivy splits `--custom-headers` on
+  the colon and does not trim, so `Authorization: Basic ...` arrives with a
+  leading space and Traefik answers 401.
+- One basicAuth user per client ("tenant") in `/root/traefik/auth/trivy.htpasswd`
+  on the proxy - see `kubernetes/SECRETS.md`.
+- Without `/etc/trivy-client.env` the script falls back to a local DB in
+  `/var/cache/trivy` (for a client with no server).
+- `trivy_host_scan_success{mode="server"|"local"}` shows which mode ran;
+  if the cluster is down, scans fail and `TrivyHostScanFailed` fires.
+- Host-side cache is now a few KB/MB; memory for matching moved to the server.
+- Proxmox reaches the server via `/etc/hosts` (10.10.10.2) - no hairpin for
+  traffic originating on the host itself.
 
 Dashboard: Grafana -> **Host security (Trivy rootfs)**. Alerts: failed /
 stale scans in `mimir/rules/trivy-alerts.yml`.
@@ -47,5 +78,6 @@ tar cf - install-trivy.sh trivy-host-scan.py trivy-host-scan.service trivy-host-
   systemctl enable --now trivy-host-scan.timer; systemctl start trivy-host-scan.service'
 ```
 
-Needs ~2 GB free disk for the DB. Runs on: Proxmox, proxy, services, all
-k8s nodes.
+Then put `/etc/trivy-client.env` on the host (see above). Without it the
+host needs ~2 GB free disk for a local DB. Runs on: Proxmox, proxy,
+services, all k8s nodes (all in client mode).

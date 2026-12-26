@@ -69,7 +69,7 @@ kubectl -n website create secret docker-registry registry-credentials \
 
 ## Traefik basicAuth (proxy VM)
 
-Alertmanager UI and the Mimir endpoint are protected
+Alertmanager UI, the Mimir endpoint and the Trivy server are protected
 by Traefik basicAuth. The users files exist **only on the proxy VM** in
 `/root/traefik/auth/` (mounted as `/auth`, gitignored as `hosts/proxy/traefik/auth/`);
 the dynamic configs reference them via `usersFile`.
@@ -77,6 +77,7 @@ the dynamic configs reference them via `usersFile`.
 | File | User | `.env` variable | Used by |
 |---|---|---|---|
 | `alertmanager.htpasswd` | `admin` | `TRAEFIK_ALERTMANAGER_ADMIN_PASSWORD` | you, in the browser |
+| `trivy.htpasswd` | `homelab` (= client/tenant; add one user per client) | `TRIVY_CLIENT_HOMELAB_PASSWORD` | Trivy clients on the hosts (`TRIVY_AUTH_HEADER` in `/etc/trivy-client.env`, `Authorization:Basic base64(homelab:<pw>)` - no space after the colon) |
 | `mimir.htpasswd` | `homelab` (= tenant) | `TRAEFIK_MIMIR_HOMELAB_PASSWORD` | Alloy on the hosts (`MIMIR_PASSWORD` in `/etc/default/alloy`) and in-cluster (`alloy-mimir-credentials`, same value) |
 
 Rotate a password: put the new value in `.env`, then

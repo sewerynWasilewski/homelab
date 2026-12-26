@@ -46,6 +46,12 @@ SKIP_DIRS = [
 ]
 JAVA_FILES = (".jar", ".war", ".ear", ".pom", "pom.xml", ".gradle", "gradle.lockfile")
 KERNEL_VER = re.compile(r"(\d+\.\d+\.\d+-\d+)")
+# Client mode: with TRIVY_SERVER set (from /etc/trivy-client.env via the
+# systemd unit) the host only collects the package list and the central
+# server matches it against the DB - no 1.9 GB DB on the host. Without it,
+# Trivy falls back to a local DB in CACHE_DIR.
+SERVER = os.environ.get("TRIVY_SERVER", "")
+AUTH_HEADER = os.environ.get("TRIVY_AUTH_HEADER", "")
 
 
 def labels(d):
@@ -73,6 +79,10 @@ def trivy(pkg_types, extra_skip):
            "--timeout", f"{SCAN_TIMEOUT}s"]
     for d in SKIP_DIRS + extra_skip:
         cmd += ["--skip-dirs", d]
+    if SERVER:
+        cmd += ["--server", SERVER]
+        if AUTH_HEADER:
+            cmd += ["--custom-headers", AUTH_HEADER]
     if pkg_types == "os":
         # Vulnerabilities only carry PkgID; the source package name
         # (perl-base, libperl5.36 -> perl) is in the package list.
@@ -168,7 +178,7 @@ def main():
             "# TYPE trivy_host_vulnerability_id gauge", *pkg_ids]
     out += ["# HELP trivy_host_scan_success 1 if the last trivy rootfs scan (per package type) succeeded.",
             "# TYPE trivy_host_scan_success gauge"]
-    out += [f'trivy_host_scan_success{{pkg_types="{p}"}} {s}' for p, s in status.items()]
+    out += [f'trivy_host_scan_success{{pkg_types="{p}",mode="{"server" if SERVER else "local"}"}} {s}' for p, s in status.items()]
     out += ["# HELP trivy_host_last_run_timestamp_seconds When the host scan last finished.",
             "# TYPE trivy_host_last_run_timestamp_seconds gauge", f"trivy_host_last_run_timestamp_seconds {int(time.time())}",
             "# HELP trivy_host_run_duration_seconds How long the scan took.",
