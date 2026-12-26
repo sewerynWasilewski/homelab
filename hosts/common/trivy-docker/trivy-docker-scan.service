@@ -1,0 +1,12 @@
+[Unit]
+Description=Scan running Docker images with Trivy (textfile metrics)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/trivy-docker-scan
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

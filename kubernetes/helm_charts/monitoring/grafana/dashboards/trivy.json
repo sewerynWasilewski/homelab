@@ -4,7 +4,8 @@
   "tags": [
     "security",
     "trivy",
-    "kubernetes"
+    "kubernetes",
+    "docker"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
@@ -17,6 +18,40 @@
   "editable": true,
   "templating": {
     "list": [
+      {
+        "name": "runtime",
+        "type": "custom",
+        "label": "Runtime",
+        "query": "k8s,docker",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "k8s",
+            "value": "k8s",
+            "selected": false
+          },
+          {
+            "text": "docker",
+            "value": "docker",
+            "selected": false
+          }
+        ]
+      },
       {
         "name": "namespace",
         "type": "query",
@@ -125,7 +160,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"Critical\",fixed_version!=\"\"}))",
+          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"Critical\",fixed_version!=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -187,7 +222,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"High\",fixed_version!=\"\"}))",
+          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"High\",fixed_version!=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -249,7 +284,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"Critical\",fixed_version!=\"\"}))",
+          "expr": "count(group by (image_repository, image_tag) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"Critical\",fixed_version!=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -311,7 +346,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag) (trivy_image_vulnerabilities{namespace=~\"$namespace\"}))",
+          "expr": "count(group by (image_repository, image_tag) (trivy_image_vulnerabilities{namespace=~\"$namespace\",runtime=~\"$runtime\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -373,7 +408,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum(trivy_resource_configaudits{namespace=~\"$namespace\",severity=~\"Critical|High\"})",
+          "expr": "sum(trivy_resource_configaudits{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"Critical|High\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -435,7 +470,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sum(trivy_image_exposedsecrets{namespace=~\"$namespace\"})",
+          "expr": "sum(trivy_image_exposedsecrets{namespace=~\"$namespace\",runtime=~\"$runtime\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -479,7 +514,7 @@
       "id": 8,
       "type": "table",
       "title": "Images to update (fixable CVEs first)",
-      "description": "Bump these images. 'No fix yet' = upstream has not shipped a patched package; watch, don't act.",
+      "description": "k8s: Trivy Operator; docker: trivy-docker-scan.timer on each Docker host (daily). Bump these images. 'No fix yet' = upstream has not shipped a patched package; watch, don't act.",
       "datasource": {
         "type": "prometheus",
         "uid": "mimir"
@@ -497,7 +532,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count by (image_repository, image_tag, namespace) (group by (image_repository, image_tag, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"Critical\",fixed_version!=\"\"}))",
+          "expr": "count by (image_repository, image_tag, runtime, host, namespace) (group by (image_repository, image_tag, runtime, host, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"Critical\",fixed_version!=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -509,7 +544,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count by (image_repository, image_tag, namespace) (group by (image_repository, image_tag, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"High\",fixed_version!=\"\"}))",
+          "expr": "count by (image_repository, image_tag, runtime, host, namespace) (group by (image_repository, image_tag, runtime, host, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"High\",fixed_version!=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -521,7 +556,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count by (image_repository, image_tag, namespace) (group by (image_repository, image_tag, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=~\"Critical|High\",fixed_version=\"\"}))",
+          "expr": "count by (image_repository, image_tag, runtime, host, namespace) (group by (image_repository, image_tag, runtime, host, namespace, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"Critical|High\",fixed_version=\"\"}))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -533,7 +568,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count by (image_repository, image_tag, namespace) (group by (image_repository, image_tag, namespace, resource_name) (trivy_image_vulnerabilities{namespace=~\"$namespace\"}))",
+          "expr": "count by (image_repository, image_tag, runtime, host, namespace) (group by (image_repository, image_tag, runtime, host, namespace, resource_name) (trivy_image_vulnerabilities{namespace=~\"$namespace\",runtime=~\"$runtime\",runtime=\"k8s\"})) or sum by (image_repository, image_tag, runtime, host, namespace) (trivy_image_containers{namespace=~\"$namespace\",runtime=~\"$runtime\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -560,19 +595,23 @@
               "image_repository": "Image",
               "image_tag": "Tag",
               "namespace": "Namespace",
+              "runtime": "Runtime",
+              "host": "Host",
               "Value #A": "Critical (fixable)",
               "Value #B": "High (fixable)",
               "Value #C": "Crit/High (no fix yet)",
-              "Value #D": "Workloads"
+              "Value #D": "Workloads / containers"
             },
             "indexByName": {
               "image_repository": 0,
               "image_tag": 1,
-              "namespace": 2,
-              "Value #A": 3,
-              "Value #B": 4,
-              "Value #C": 5,
-              "Value #D": 6
+              "runtime": 2,
+              "host": 3,
+              "namespace": 4,
+              "Value #A": 5,
+              "Value #B": 6,
+              "Value #C": 7,
+              "Value #D": 8
             }
           }
         }
@@ -716,7 +755,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "sort_desc(count by (vuln_id, severity, resource, fixed_version) (group by (image_repository, image_tag, vuln_id, severity, resource, fixed_version) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=~\"$severity\",fixed_version!=\"\"})))",
+          "expr": "sort_desc(count by (vuln_id, severity, resource, fixed_version) (group by (image_repository, image_tag, vuln_id, severity, resource, fixed_version) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"$severity\",fixed_version!=\"\"})))",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -851,7 +890,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "group by (image_repository, image_tag, vuln_id, severity, resource, installed_version, fixed_version, vuln_title) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=~\"$severity\",fixed_version!=\"\"})",
+          "expr": "group by (image_repository, image_tag, runtime, host, vuln_id, severity, resource, installed_version, fixed_version, vuln_title) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"$severity\",fixed_version!=\"\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -874,6 +913,8 @@
             "renameByName": {
               "image_repository": "Image",
               "image_tag": "Tag",
+              "runtime": "Runtime",
+              "host": "Host",
               "vuln_id": "CVE",
               "resource": "Package",
               "installed_version": "Installed",
@@ -883,12 +924,14 @@
             "indexByName": {
               "image_repository": 0,
               "image_tag": 1,
-              "severity": 2,
-              "vuln_id": 3,
-              "resource": 4,
-              "installed_version": 5,
-              "fixed_version": 6,
-              "vuln_title": 7
+              "runtime": 2,
+              "host": 3,
+              "severity": 4,
+              "vuln_id": 5,
+              "resource": 6,
+              "installed_version": 7,
+              "fixed_version": 8,
+              "vuln_title": 9
             }
           }
         }
@@ -991,7 +1034,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"Critical\",fixed_version!=\"\"}))",
+          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"Critical\",fixed_version!=\"\"}))",
           "legendFormat": "Critical"
         },
         {
@@ -1000,7 +1043,7 @@
             "type": "prometheus",
             "uid": "mimir"
           },
-          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=\"High\",fixed_version!=\"\"}))",
+          "expr": "count(group by (image_repository, image_tag, vuln_id, resource) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=\"High\",fixed_version!=\"\"}))",
           "legendFormat": "High"
         }
       ],
@@ -1089,7 +1132,7 @@
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "sum by (namespace, resource_kind, resource_name, severity) (trivy_resource_configaudits{namespace=~\"$namespace\",severity=~\"Critical|High|Medium\"}) > 0",
+              "expr": "sum by (namespace, resource_kind, resource_name, severity) (trivy_resource_configaudits{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"Critical|High|Medium\"}) > 0",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -1494,7 +1537,7 @@
                 "type": "prometheus",
                 "uid": "mimir"
               },
-              "expr": "group by (image_repository, image_tag, vuln_id, severity, resource, installed_version, vuln_title) (trivy_vulnerability_id{namespace=~\"$namespace\",severity=~\"Critical|High\",fixed_version=\"\"})",
+              "expr": "group by (image_repository, image_tag, runtime, host, vuln_id, severity, resource, installed_version, vuln_title) (trivy_vulnerability_id{namespace=~\"$namespace\",runtime=~\"$runtime\",severity=~\"Critical|High\",fixed_version=\"\"})",
               "legendFormat": "",
               "instant": true,
               "range": false,
@@ -1517,6 +1560,8 @@
                 "renameByName": {
                   "image_repository": "Image",
                   "image_tag": "Tag",
+                  "runtime": "Runtime",
+                  "host": "Host",
                   "vuln_id": "CVE",
                   "resource": "Package",
                   "installed_version": "Installed",

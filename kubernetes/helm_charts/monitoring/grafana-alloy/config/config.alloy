@@ -84,7 +84,19 @@ prometheus.scrape "trivy_operator" {
     enabled = true
   }
 
+  forward_to = [prometheus.relabel.trivy.receiver]
+}
+
+// runtime="k8s" vs runtime="docker" (Docker hosts write the same metric
+// names via hosts/common/trivy-docker) - one dashboard filters by it.
+prometheus.relabel "trivy" {
   forward_to = [prometheus.relabel.cluster.receiver]
+
+  rule {
+    action       = "replace"
+    target_label = "runtime"
+    replacement  = "k8s"
+  }
 }
 
 prometheus.scrape "mimir" {

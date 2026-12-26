@@ -5,8 +5,8 @@ groups:
       # image bump would page dozens of times.
       - alert: CriticalFixableVulnerabilities
         expr: |
-          count by (namespace) (
-            group by (namespace, image_repository, image_tag, vuln_id, resource) (
+          count by (runtime, host, namespace) (
+            group by (runtime, host, namespace, image_repository, image_tag, vuln_id, resource) (
               trivy_vulnerability_id{severity="Critical", fixed_version!=""}
             )
           ) > 0
@@ -14,17 +14,17 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $value }} fixable Critical CVE(s) in images running in {{ $labels.namespace }} for over a week"
+          summary: "{{ $value }} fixable Critical CVE(s) in {{ $labels.runtime }} images {{ if $labels.namespace }}in {{ $labels.namespace }}{{ else }}on {{ $labels.host }}{{ end }} for over a week"
           description: "Grafana -> Container security (Trivy) -> 'Images to update'. A newer image tag or base image fixes them."
 
       - alert: SecretInContainerImage
-        expr: sum by (namespace, image_repository, image_tag) (trivy_image_exposedsecrets) > 0
+        expr: sum by (runtime, host, namespace, image_repository, image_tag) (trivy_image_exposedsecrets) > 0
         for: 10m
         labels:
           severity: critical
         annotations:
-          summary: "Exposed secret found in image {{ $labels.image_repository }}:{{ $labels.image_tag }} ({{ $labels.namespace }})"
-          description: "kubectl get exposedsecretreports -n {{ $labels.namespace }} -o yaml. Rotate the secret, then rebuild the image."
+          summary: "Exposed secret found in image {{ $labels.image_repository }}:{{ $labels.image_tag }} ({{ $labels.runtime }} {{ $labels.namespace }}{{ $labels.host }})"
+          description: "k8s: kubectl get exposedsecretreports -n <ns> -o yaml; docker: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock mirror.gcr.io/aquasec/trivy:0.77.0 image --scanners secret <image>. Rotate the secret, then rebuild the image."
 
       - alert: TrivyOperatorDown
         expr: up{job="trivy-operator"} == 0
@@ -34,3 +34,21 @@ groups:
         annotations:
           summary: "Trivy Operator metrics are not being scraped"
           description: "Images are not being (re)scanned. kubectl -n trivy-system get pods; check for OOMKilled."
+
+      - alert: TrivyDockerScanStale
+        expr: time() - trivy_docker_last_run_timestamp_seconds > 2 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Docker image scan on {{ $labels.host }} has not run for over 2 days"
+          description: "systemctl status trivy-docker-scan.service; journalctl -u trivy-docker-scan"
+
+      - alert: TrivyDockerScanFailed
+        expr: trivy_docker_scan_success == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Trivy could not scan {{ $labels.image_repository }}:{{ $labels.image_tag }} on {{ $labels.host }}"
+          description: "journalctl -u trivy-docker-scan shows the error."
