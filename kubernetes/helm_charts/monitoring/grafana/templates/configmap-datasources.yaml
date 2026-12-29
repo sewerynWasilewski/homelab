@@ -12,6 +12,9 @@ data:
     deleteDatasources:
       - name: Prometheus
         orgId: 1
+      # CVE preview (Infinity) was removed - CVE links go to cve.now/OSV/NVD.
+      - name: cve.now
+        orgId: 1
     datasources:
       # One Grafana Organization = one Mimir tenant. This org (id 1) is the
       # "homelab" tenant - its X-Scope-OrgID header here must match a real
@@ -38,13 +41,3 @@ data:
         access: proxy
         jsonData:
           implementation: prometheus
-      # cve.now API (public, no key) for the CVE preview on the Trivy
-      # dashboards. Restricted to that host. Data: cve.now - internal use,
-      # credit required (see manifests/trivy-system/cvenow-exporter.py).
-      - name: cve.now
-        type: yesoreyeram-infinity-datasource
-        uid: cvenow
-        orgId: 1
-        jsonData:
-          allowedHosts:
-            - https://cve.now

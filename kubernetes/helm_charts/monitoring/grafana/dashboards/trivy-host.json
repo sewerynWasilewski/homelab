@@ -917,10 +917,6 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Details in Grafana (CVE details dashboard)",
-                    "url": "/d/cve-details?var-cve=${__value.raw}&${__url_time_range}"
-                  },
-                  {
                     "title": "cve.now (summary, KEV, EPSS, exploits)",
                     "url": "https://cve.now/${__value.raw}",
                     "targetBlank": true
@@ -1086,10 +1082,6 @@
               {
                 "id": "links",
                 "value": [
-                  {
-                    "title": "Details in Grafana (CVE details dashboard)",
-                    "url": "/d/cve-details?var-cve=${__value.raw}&${__url_time_range}"
-                  },
                   {
                     "title": "cve.now (summary, KEV, EPSS, exploits)",
                     "url": "https://cve.now/${__value.raw}",
@@ -1772,10 +1764,6 @@
                     "id": "links",
                     "value": [
                       {
-                        "title": "Details in Grafana (CVE details dashboard)",
-                        "url": "/d/cve-details?var-cve=${__value.raw}&${__url_time_range}"
-                      },
-                      {
                         "title": "cve.now (summary, KEV, EPSS, exploits)",
                         "url": "https://cve.now/${__value.raw}",
                         "targetBlank": true
@@ -1973,10 +1961,6 @@
               {
                 "id": "links",
                 "value": [
-                  {
-                    "title": "Details in Grafana (CVE details dashboard)",
-                    "url": "/d/cve-details?var-cve=${__value.raw}&${__url_time_range}"
-                  },
                   {
                     "title": "cve.now (summary, KEV, EPSS, exploits)",
                     "url": "https://cve.now/${__value.raw}",
