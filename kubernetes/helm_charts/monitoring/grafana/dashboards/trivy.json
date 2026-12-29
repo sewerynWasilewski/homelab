@@ -118,6 +118,24 @@
             "selected": false
           }
         ]
+      },
+      {
+        "name": "cve",
+        "type": "textbox",
+        "label": "CVE preview",
+        "query": "none",
+        "current": {
+          "text": "none",
+          "value": "none"
+        },
+        "options": [
+          {
+            "text": "none",
+            "value": "none",
+            "selected": true
+          }
+        ],
+        "description": "Click a CVE in any table -> 'Preview on this dashboard', or type an ID (CVE-..., GHSA-...)."
       }
     ]
   },
@@ -125,6 +143,449 @@
     "list": []
   },
   "panels": [
+    {
+      "id": 321,
+      "type": "row",
+      "title": "CVE preview: $cve",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": [],
+      "cvePreview": true
+    },
+    {
+      "id": 322,
+      "type": "table",
+      "title": "CVE (source: cve.now)",
+      "description": "Live from the cve.now API for the CVE in the 'CVE preview' box. Empty / 'none' = nothing selected; also empty if cve.now does not know the ID (try the OSV / NVD link).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cvenow"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "https://cve.now/api/v1/cves/${cve}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "CVE",
+              "type": "string"
+            },
+            {
+              "selector": "title",
+              "text": "Title",
+              "type": "string"
+            },
+            {
+              "selector": "product.full",
+              "text": "Product",
+              "type": "string"
+            },
+            {
+              "selector": "severity.cvss",
+              "text": "CVSS",
+              "type": "number"
+            },
+            {
+              "selector": "exploitation.kev.dateAdded",
+              "text": "In CISA KEV since",
+              "type": "string"
+            },
+            {
+              "selector": "exploitation.kev.dueDate",
+              "text": "KEV due date",
+              "type": "string"
+            },
+            {
+              "selector": "attention.label",
+              "text": "cve.now status",
+              "type": "string"
+            },
+            {
+              "selector": "publishedAt",
+              "text": "Published",
+              "type": "timestamp"
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "cluster": true,
+              "k8s_cluster": true
+            },
+            "renameByName": {},
+            "indexByName": {}
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CVE"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "cve.now (summary, KEV, EPSS, exploits)",
+                    "url": "https://cve.now/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OSV (affected / fixed versions)",
+                    "url": "https://osv.dev/vulnerability/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "NVD",
+                    "url": "https://nvd.nist.gov/vuln/detail/${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In CISA KEV since"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CVSS"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 7
+                    },
+                    {
+                      "color": "red",
+                      "value": 9
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "cvePreview": true
+    },
+    {
+      "id": 323,
+      "type": "table",
+      "title": "What it is and why it matters (cve.now, model-written summary)",
+      "description": "Summaries on cve.now are written by a language model - verify against the advisories (cve.now / OSV / NVD links).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "cvenow"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "https://cve.now/api/v1/cves/${cve}",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "columns": [
+            {
+              "selector": "summary.text",
+              "text": "Summary",
+              "type": "string"
+            },
+            {
+              "selector": "attention.reason",
+              "text": "Why flagged",
+              "type": "string"
+            },
+            {
+              "selector": "copy.sentence",
+              "text": "In one sentence",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "cluster": true,
+              "k8s_cluster": true
+            },
+            "renameByName": {},
+            "indexByName": {}
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Summary"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 600
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why flagged"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 250
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In one sentence"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 250
+              }
+            ]
+          }
+        ]
+      },
+      "cvePreview": true
+    },
+    {
+      "id": 324,
+      "type": "table",
+      "title": "Where Trivy found it here",
+      "description": "Empty = Trivy has not found this CVE on any scanned host or image (or its DB does not know it yet - it updates every 6h, hosts scan daily).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "group by (runtime, host, namespace, image_repository, image_tag, resource, installed_version, fixed_version) (trivy_vulnerability_id{vuln_id=\"$cve\"}) or group by (host, pkg_class, target, resource, source, installed_version, fixed_version) (trivy_host_vulnerability_id{vuln_id=\"$cve\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "cluster": true,
+              "k8s_cluster": true,
+              "Value": true
+            },
+            "renameByName": {
+              "runtime": "Runtime",
+              "host": "Host",
+              "namespace": "Namespace",
+              "image_repository": "Image",
+              "image_tag": "Tag",
+              "pkg_class": "Type",
+              "target": "Path",
+              "resource": "Package",
+              "source": "Source pkg",
+              "installed_version": "Installed",
+              "fixed_version": "Fixed in"
+            },
+            "indexByName": {
+              "host": 0,
+              "runtime": 1,
+              "namespace": 2,
+              "image_repository": 3,
+              "image_tag": 4,
+              "pkg_class": 5,
+              "resource": 6,
+              "source": 7,
+              "installed_version": 8,
+              "fixed_version": 9,
+              "target": 10
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "cvePreview": true
+    },
     {
       "id": 1,
       "type": "row",
@@ -134,7 +595,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 0
+        "y": 17
       },
       "panels": []
     },
@@ -151,7 +612,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -213,7 +674,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -275,7 +736,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -337,7 +798,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -399,7 +860,7 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -461,7 +922,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 1
+        "y": 18
       },
       "targets": [
         {
@@ -523,7 +984,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 22
       },
       "targets": [
         {
@@ -757,7 +1218,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 33
       },
       "targets": [
         {
@@ -879,8 +1340,22 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "NVD / advisory",
-                    "url": "https://avd.aquasec.com/nvd/${__value.raw:lower}",
+                    "title": "Preview on this dashboard",
+                    "url": "/d/${__dashboard.uid}?var-cve=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "cve.now (summary, KEV, EPSS, exploits)",
+                    "url": "https://cve.now/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OSV (affected / fixed versions)",
+                    "url": "https://osv.dev/vulnerability/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "NVD",
+                    "url": "https://nvd.nist.gov/vuln/detail/${__value.raw}",
                     "targetBlank": true
                   }
                 ]
@@ -903,7 +1378,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 25
+        "y": 42
       },
       "targets": [
         {
@@ -1035,8 +1510,22 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "Advisory",
-                    "url": "https://avd.aquasec.com/nvd/${__value.raw:lower}",
+                    "title": "Preview on this dashboard",
+                    "url": "/d/${__dashboard.uid}?var-cve=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "cve.now (summary, KEV, EPSS, exploits)",
+                    "url": "https://cve.now/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OSV (affected / fixed versions)",
+                    "url": "https://osv.dev/vulnerability/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "NVD",
+                    "url": "https://nvd.nist.gov/vuln/detail/${__value.raw}",
                     "targetBlank": true
                   }
                 ]
@@ -1058,7 +1547,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 37
+        "y": 54
       },
       "targets": [
         {
@@ -1140,7 +1629,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 62
       },
       "panels": [
         {
@@ -1156,7 +1645,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 46
+            "y": 63
           },
           "targets": [
             {
@@ -1275,7 +1764,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 46
+            "y": 63
           },
           "targets": [
             {
@@ -1394,7 +1883,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 56
+            "y": 73
           },
           "targets": [
             {
@@ -1473,7 +1962,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 56
+            "y": 73
           },
           "targets": [
             {
@@ -1590,7 +2079,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 46
+        "y": 63
       },
       "panels": [
         {
@@ -1606,7 +2095,7 @@
             "h": 12,
             "w": 24,
             "x": 0,
-            "y": 47
+            "y": 64
           },
           "targets": [
             {
@@ -1725,7 +2214,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 47
+        "y": 64
       },
       "panels": []
     },
@@ -1742,7 +2231,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 48
+        "y": 65
       },
       "targets": [
         {
@@ -1891,8 +2380,22 @@
                 "id": "links",
                 "value": [
                   {
-                    "title": "cve.now",
+                    "title": "Preview on this dashboard",
+                    "url": "/d/${__dashboard.uid}?var-cve=${__value.raw}&${__url_time_range}"
+                  },
+                  {
+                    "title": "cve.now (summary, KEV, EPSS, exploits)",
                     "url": "https://cve.now/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OSV (affected / fixed versions)",
+                    "url": "https://osv.dev/vulnerability/${__value.raw}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "NVD",
+                    "url": "https://nvd.nist.gov/vuln/detail/${__value.raw}",
                     "targetBlank": true
                   }
                 ]

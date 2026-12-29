@@ -26,12 +26,19 @@ targets:
   mimir: http://mimir-mimir.monitoring.svc.cluster.local:8080/prometheus
   alertmanager: http://alertmanager-alertmanager.monitoring.svc.cluster.local:9093
 
+# Installed at startup into the PVC. Infinity = JSON API datasource, used for
+# the CVE preview on the Trivy dashboards (cve.now API). 3.7.1 is the last
+# version supporting Grafana 11.2 - bump together with the image.
+plugins:
+  - yesoreyeram-infinity-datasource 3.7.1
+
 resources:
   requests:
     cpu: 100m
     memory: 128Mi
   limits:
-    memory: 256Mi
+    # + the Infinity plugin's backend process
+    memory: 384Mi
 
 nodeSelector: {}
 tolerations: []

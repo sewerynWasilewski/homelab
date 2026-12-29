@@ -38,3 +38,13 @@ data:
         access: proxy
         jsonData:
           implementation: prometheus
+      # cve.now API (public, no key) for the CVE preview on the Trivy
+      # dashboards. Restricted to that host. Data: cve.now - internal use,
+      # credit required (see manifests/trivy-system/cvenow-exporter.py).
+      - name: cve.now
+        type: yesoreyeram-infinity-datasource
+        uid: cvenow
+        orgId: 1
+        jsonData:
+          allowedHosts:
+            - https://cve.now
