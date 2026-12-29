@@ -32,3 +32,5 @@ secret-*.yaml
 values.secrets.yaml
 # Traefik basicAuth users files (generated from .env, live only on proxy VM)
 hosts/proxy/traefik/auth/
+
+__pycache__/
