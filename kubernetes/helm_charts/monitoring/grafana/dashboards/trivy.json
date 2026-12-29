@@ -1715,6 +1715,319 @@
           }
         }
       ]
+    },
+    {
+      "id": 120,
+      "type": "row",
+      "title": "New critical CVEs worldwide (source: cve.now)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 47
+      },
+      "panels": []
+    },
+    {
+      "id": 119,
+      "type": "table",
+      "title": "New critical CVEs (cve.now, last 7 days): needs attention or found here",
+      "description": "cve.now's curated critical list + CVEs newly added to CISA KEV (needs on-call triage: alert NewCriticalCVE), plus recently published CVSS-critical CVEs that Trivy found here (alert NewCriticalCVEAffectsUs). Data: cve.now (https://cve.now) - internal use, credit required.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (vuln_id, title, severity, kev, url) (cvenow_cve_details) and on (vuln_id) (max by (vuln_id) (cvenow_cve_flagged) or (max by (vuln_id) (cvenow_cve_recent) and on (vuln_id) count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (vuln_id) (cvenow_cve_flagged{reason=\"attention\"}) * 0 + 1",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (vuln_id) (cvenow_cve_cvss) and on (vuln_id) (max by (vuln_id) (cvenow_cve_flagged) or (max by (vuln_id) (cvenow_cve_recent) and on (vuln_id) count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (vuln_id) (cvenow_cve_epss) and on (vuln_id) (max by (vuln_id) (cvenow_cve_flagged) or (max by (vuln_id) (cvenow_cve_recent) and on (vuln_id) count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "max by (vuln_id) (cvenow_cve_published_timestamp_seconds) * 1000 and on (vuln_id) (max by (vuln_id) (cvenow_cve_flagged) or (max by (vuln_id) (cvenow_cve_recent) and on (vuln_id) count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "expr": "count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id)) and on (vuln_id) (max by (vuln_id) (cvenow_cve_flagged) or (max by (vuln_id) (cvenow_cve_recent) and on (vuln_id) count by (vuln_id) (group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id) or group by (vuln_id, host) (trivy_host_vulnerability_id))))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "cluster": true,
+              "k8s_cluster": true,
+              "Value #A": true,
+              "url": true
+            },
+            "renameByName": {
+              "vuln_id": "CVE",
+              "title": "Title",
+              "severity": "Severity",
+              "kev": "In CISA KEV (exploited)",
+              "Value #B": "cve.now critical",
+              "Value #C": "CVSS",
+              "Value #D": "EPSS",
+              "Value #E": "Published",
+              "Value #F": "Our hosts/images affected"
+            },
+            "indexByName": {
+              "vuln_id": 0,
+              "title": 1,
+              "severity": 2,
+              "Value #C": 3,
+              "kev": 4,
+              "Value #B": 5,
+              "Value #D": 6,
+              "Value #E": 7,
+              "Value #F": 8
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "Published",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CVE"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "cve.now",
+                    "url": "https://cve.now/${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Published"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EPSS"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In CISA KEV (exploited)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "text": "YES",
+                        "color": "red"
+                      },
+                      "false": {
+                        "text": "no",
+                        "color": "text"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cve.now critical"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "yes",
+                        "color": "orange"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Our hosts/images affected"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Our hosts/images affected"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "0"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

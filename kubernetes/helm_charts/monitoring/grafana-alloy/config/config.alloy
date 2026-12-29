@@ -87,6 +87,22 @@ prometheus.scrape "trivy_operator" {
   forward_to = [prometheus.relabel.trivy.receiver]
 }
 
+// cve.now exporter (manifests/trivy-system/cvenow-exporter.py): new
+// critical / newly-KEV CVEs, polled every 15 min - alerts in cvenow-alerts.yml.
+prometheus.scrape "cvenow_exporter" {
+  targets = [
+    {"__address__" = "{{ .Values.cvenowExporterAddress }}"},
+  ]
+  job_name        = "cvenow-exporter"
+  scrape_interval = "60s"
+
+  clustering {
+    enabled = true
+  }
+
+  forward_to = [prometheus.relabel.cluster.receiver]
+}
+
 // runtime="k8s" vs runtime="docker" (Docker hosts write the same metric
 // names via hosts/common/trivy-docker) - one dashboard filters by it.
 prometheus.relabel "trivy" {

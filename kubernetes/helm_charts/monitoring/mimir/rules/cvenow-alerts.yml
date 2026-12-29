@@ -1,0 +1,64 @@
+groups:
+  - name: cvenow
+    rules:
+      # A CVE worth an on-call look: cve.now's curated critical list (a few a
+      # week) or newly added to CISA KEV (actively exploited). "New" = seen now
+      # but not at any time in the day before yesterday, so the alert stays
+      # active for the first 24h (enough for the on-call to triage) and needs
+      # no state in the exporter. Triage: open the link, check whether we run
+      # the product (Grafana -> Host / Container security, filter the CVE), then
+      # either broadcast it or put a silence with the decision as its comment.
+      - alert: NewCriticalCVE
+        expr: |
+          (
+            max by (vuln_id) (cvenow_cve_flagged)
+            unless on (vuln_id)
+            max by (vuln_id) (max_over_time(cvenow_cve_flagged[1d] offset 1d))
+          )
+          * on (vuln_id) group_left (title, severity, kev, url)
+          max by (vuln_id, title, severity, kev, url) (cvenow_cve_details)
+        labels:
+          severity: warning
+        annotations:
+          summary: "New critical CVE to triage: {{ $labels.vuln_id }} - {{ $labels.title }}{{ if eq $labels.kev \"true\" }} (in CISA KEV: exploited){{ end }}"
+          description: "{{ $labels.url }} - check whether we run it (Trivy dashboards, filter by CVE), then broadcast or silence with the decision. Source: cve.now."
+
+      # A recently published CVSS-critical (or flagged) CVE that Trivy actually
+      # found on our hosts / images. Active until it is fixed everywhere, so
+      # it is the "we are affected" signal, independent of the triage above.
+      - alert: NewCriticalCVEAffectsUs
+        expr: |
+          (
+            count by (vuln_id) (
+              group by (vuln_id, runtime, host, namespace, image_repository) (trivy_vulnerability_id)
+              or
+              group by (vuln_id, host) (trivy_host_vulnerability_id)
+            )
+            and on (vuln_id)
+            (max by (vuln_id) (cvenow_cve_recent) or max by (vuln_id) (cvenow_cve_flagged))
+          )
+          * on (vuln_id) group_left (title, severity, kev, url)
+          max by (vuln_id, title, severity, kev, url) (cvenow_cve_details)
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.vuln_id }} ({{ $labels.title }}) found on {{ $value }} of our hosts/images"
+          description: "{{ $labels.url }} - Grafana -> Host security / Container security (Trivy), table 'Fixable CVEs per host/image', filter {{ $labels.vuln_id }}."
+
+      - alert: CveNowExporterDown
+        expr: up{job="cvenow-exporter"} == 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "cve.now exporter is down - no new-CVE alerts"
+          description: "kubectl -n trivy-system logs deploy/cvenow-exporter"
+
+      - alert: CveNowPollFailing
+        expr: cvenow_poll_success == 0 or time() - cvenow_last_poll_timestamp_seconds > 3600
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "cve.now polling failing for over an hour - new-CVE alerts may be missed"
+          description: "kubectl -n trivy-system logs deploy/cvenow-exporter (rate limit 429? API change? https://status.sazabi.com/)"

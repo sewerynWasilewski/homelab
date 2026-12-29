@@ -1,0 +1,60 @@
+# cve.now -> metrics for "new critical CVE" alerts (see cvenow-exporter.py).
+# Scraped by the in-cluster Alloy (job cvenow-exporter); alert rules in
+# helm_charts/monitoring/mimir/rules/cvenow-alerts.yml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cvenow-exporter
+  labels: {app.kubernetes.io/name: cvenow-exporter}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: cvenow-exporter}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: cvenow-exporter}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: exporter
+          image: python:3.13.2-alpine3.21
+          command: ["python3", "-u", "/app/cvenow-exporter.py"]
+          env:
+            - {name: POLL_SECONDS, value: "900"}
+            # Optional free key (cve.now settings) raises rate limits:
+            # - name: CVENOW_API_KEY
+            #   valueFrom: {secretKeyRef: {name: cvenow-api-key, key: key, optional: true}}
+          ports:
+            - {name: metrics, containerPort: 9101}
+          readinessProbe:
+            httpGet: {path: /healthz, port: metrics}
+          livenessProbe:
+            httpGet: {path: /healthz, port: metrics}
+            periodSeconds: 60
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: app, mountPath: /app, readOnly: true}
+      volumes:
+        - name: app
+          configMap: {name: cvenow-exporter}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cvenow-exporter
+  labels: {app.kubernetes.io/name: cvenow-exporter}
+spec:
+  selector: {app.kubernetes.io/name: cvenow-exporter}
+  ports:
+    - {name: metrics, port: 9101, targetPort: metrics}
